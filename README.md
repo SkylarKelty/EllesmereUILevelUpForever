@@ -1,8 +1,8 @@
-# EllesmereUILevelUpForever
+# Level Up for EllesmereUI
 
 See what changed when you levelled up, how long it took and which spells are worth a trip to your trainer. If you level in the middle of a fight, the report waits until combat ends by default.
 
-**For WoW Forever. Requires EllesmereUI.** Blizzard Skins+ is optional.
+**An unofficial plugin for WoW Forever by SkylarKelty.** Requires [EllesmereUI](https://www.curseforge.com/wow/addons/ellesmereui) by Ellesmere. Blizzard Skins+ is optional.
 
 ## Your level report
 
@@ -40,4 +40,14 @@ On **Details**, choose each stat individually, show or hide time to level, and d
 
 Use **EllesmereUI Unlock Mode** to move the report. Placement and display preferences are shared across your account. Each character keeps a separate history and trainer price list. Previews and replays leave your history untouched.
 
-For manual installation, place the `EllesmereUILevelUpForever` folder inside `_forever_/Interface/AddOns/` and restart WoW.
+## Installation
+
+For manual installation, place the `LevelUpForEllesmereUI` folder in `_forever_/Interface/AddOns/` and restart WoW. The file `LevelUpForEllesmereUI.toc` belongs directly inside that folder.
+
+### Upgrading from the early build
+
+If you used `EllesmereUILevelUpForever`, close WoW and back up your settings. Move the old addon folder out of AddOns before installing the new folder. To retain your settings, copy `EllesmereUILevelUpForever.lua` to `LevelUpForEllesmereUI.lua` in both the account and character SavedVariables folders under `_forever_/WTF/Account/`. Keep any existing new file. Check your report’s anchors in Unlock Mode after the switch.
+
+## Support and credits
+
+[Report an issue](https://github.com/SkylarKelty/EllesmereUILevelUpForever/issues) with the addon version, WoW build and steps to reproduce the problem. This independent plugin is available under the MIT License. EllesmereUI is a separate project with its own licence.

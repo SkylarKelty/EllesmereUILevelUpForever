@@ -81,6 +81,14 @@ jobs:
           files["CHANGELOG.md"] = changelog.encode("utf-8")
           Path("release-notes.md").write_bytes(files["CHANGELOG.md"])
 
+          # The in-game icon and the MIT notice ship with the addon.
+          # The 400px project avatar and other listing material stay outside.
+          for name in ("Icon.tga", "LICENSE"):
+              path = Path(name)
+              if not path.is_file() or path.is_symlink() or not path.stat().st_size:
+                  raise SystemExit(f"Missing package file: {name}")
+              files[name] = path.read_bytes()
+
           archive = f"{addon}-v{version}.zip"
           with ZipFile(archive, "w", ZIP_DEFLATED) as package:
               for name, data in files.items():

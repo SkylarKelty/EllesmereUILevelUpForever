@@ -1,7 +1,6 @@
 if EUI_CLIENT_BLOCKED then return end
-local _, ns = ...
+local addon, ns = ...
 local EUI = EllesmereUI
-ns.utilityID = "ForeverUtilityExtensions"
 
 -- Each addon can be installed alone. The first copy collects the enabled
 -- modules until login, when EUI can take a single snapshot of the group.
@@ -10,6 +9,7 @@ if not ForeverUtilityExtensions_Register then
     function ForeverUtilityExtensions_Register(module, callback)
         pages[module.key] = module
         ready[module.key] = callback
+        return addon
     end
 
     local loader = CreateFrame("Frame")
@@ -22,11 +22,14 @@ if not ForeverUtilityExtensions_Register then
             if pages[key] then modules[#modules+1] = pages[key] end
         end
         if #modules == 0 then return end
-        local id = ns.utilityID
-        EUI.RegisterPlugin(id, { label="Utility Extensions", modules=modules })
+        EUI.RegisterPlugin(addon, { label="Utility Extensions", modules=modules })
         for key, callback in pairs(ready) do
-            callback(EUI.GetPluginModuleKey(id, key))
+            callback(EUI.GetPluginModuleKey(addon, key))
         end
     end)
 end
-ns.RegisterUtility = ForeverUtilityExtensions_Register
+-- The first enabled utility owns the group. All shortcuts use its real
+-- folder ID, even when that utility is installed on its own.
+function ns.RegisterUtility(module, callback)
+    ns.utilityID = ForeverUtilityExtensions_Register(module, callback) or "ForeverUtilityExtensions"
+end
