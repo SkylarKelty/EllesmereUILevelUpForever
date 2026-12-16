@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: |cff0cd29fEllesmereUI|rLevelUpForever
+## Category: |cff0cd29fEllesmere|rUI
+## Group: EllesmereUI
+## Notes: Level gains, time played and trainer spells. Use /euilu test or /euilu replay.
+## Version: 1.2.0
+## Dependencies: EllesmereUI
+## OptionalDeps: EllesmereUIBlizzardSkin
+## SavedVariables: LevelUpEUIDB
+## SavedVariablesPerCharacter: LevelUpEUICharacter
+## IconTexture: Interface\AddOns\EllesmereUI\media\eg-logo.tga
+
+UtilityGroup.lua
+Progress.lua
+Card.lua
+Options.lua
