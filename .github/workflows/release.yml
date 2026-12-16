@@ -1,0 +1,111 @@
+name: Release addon
+
+# Push v1.2.3 or 1.2.3 for a release, or v1.2.3-beta.1 for a prerelease.
+# Use the attached addon ZIP and copy its release notes into CurseForge.
+'on':
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - '[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build and verify the CurseForge ZIP
+        id: package
+        shell: python
+        run: |
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+
+          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?", version):
+              raise SystemExit("Expected a version tag such as v1.2.3 or v1.2.3-beta.1")
+
+          # Use the manifest name for the install folder, even in a renamed repo.
+          toc, = Path(".").glob("*.toc")
+          addon = toc.stem
+          if toc.is_symlink() or not re.fullmatch(r"[A-Za-z0-9_-]+", addon):
+              raise SystemExit("Expected a regular addon manifest")
+          manifest = toc.read_text(encoding="utf-8-sig")
+          manifest, count = re.subn(r"(?m)^## Version:.*$", f"## Version: {version}", manifest)
+          if count != 1:
+              raise SystemExit("Expected exactly one Version field")
+
+          # Only ship the files loaded by this addon. Leave dependencies installed separately.
+          files = {toc.name: manifest.encode("utf-8")}
+          for line in manifest.splitlines():
+              name = line.strip().replace("\\", "/")
+              if not name or name.startswith("#"):
+                  continue
+              path = Path(name)
+              if (not path.is_file() or path.is_symlink() or path.resolve().parent != Path.cwd()
+                      or path.name != name or path.suffix != ".lua"):
+                  raise SystemExit(f"Missing or unsupported manifest entry: {name}")
+              files[name] = path.read_bytes()
+          if len(files) == 1:
+              raise SystemExit("No addon code found")
+
+          # Direct commits as well as merged PRs contribute to the changelog.
+          previous = subprocess.run(
+              ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*",
+               "--match", "[0-9]*.[0-9]*.[0-9]*", "HEAD^"], capture_output=True, text=True
+          ).stdout.strip()
+          if previous:
+              notes = subprocess.check_output(
+                  ["git", "log", "--no-merges", "--format=- %s", f"{previous}..HEAD"],
+                  text=True
+              ).strip()
+          else:
+              notes = re.search(r"(?m)^## Notes: (.+)$", manifest).group(1)
+          if not notes:
+              raise SystemExit("No changes since the previous version tag")
+          changelog = f"## {addon} {version}\n\n{notes}\n"
+          files["CHANGELOG.md"] = changelog.encode("utf-8")
+          Path("release-notes.md").write_bytes(files["CHANGELOG.md"])
+
+          archive = f"{addon}-v{version}.zip"
+          with ZipFile(archive, "w", ZIP_DEFLATED) as package:
+              for name, data in files.items():
+                  package.writestr(f"{addon}/{name}", data)
+          with ZipFile(archive) as package:
+              if package.testzip() or package.namelist() != [f"{addon}/{name}" for name in files]:
+                  raise SystemExit("Invalid release ZIP")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"archive={archive}", file=output)
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if assets=$(gh release view "$tag" --json assets --jq '.assets[].name'); then
+            # A tag created through the Releases UI can already have release notes.
+            if ! grep -Fxq "$ARCHIVE" <<< "$assets"; then
+              gh release upload "$tag" "$ARCHIVE"
+            fi
+          else
+            flags=()
+            if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$tag" "$ARCHIVE" --verify-tag --title "$tag" \
+              --notes-file release-notes.md "${flags[@]}"
+          fi
