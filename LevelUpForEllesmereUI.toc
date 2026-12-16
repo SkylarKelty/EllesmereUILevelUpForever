@@ -1,8 +1,8 @@
 ## Interface: 16001
-## Title: Level Up for EllesmereUI
+## Title: |cff0cd29fEllesmereUI|r Level Up
 ## Author: SkylarKelty
-## Category: User Interface
-## Group: SkylarKelty
+## Category: |cff0cd29fEllesmere|rUI
+## Group: EllesmereUI
 ## X-License: MIT
 ## Notes: Level gains, time played and trainer spells. Use /euilu test or /euilu replay.
 ## Version: 1.3.0
