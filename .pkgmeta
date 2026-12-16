@@ -1,0 +1,9 @@
+package-as: LevelUpForEllesmereUI
+enable-nolib-creation: no
+
+ignore:
+  - README.md
+  - logo.png
+
+required-dependencies:
+  - 1477613-ellesmereui
